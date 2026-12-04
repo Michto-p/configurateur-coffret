@@ -16,6 +16,7 @@ Dernière mise à jour : 4 décembre 2026
   - Prise 45×45 : support vissé sur 2 colonnes (entraxe 60).
   - Embase C14 + fusible + interrupteur AC-01A : découpe paroi + 2 trous de vis.
 - Export ZIP : base.stl, couvercle.stl, boutons.stl, VERIF-composants-NE-PAS-IMPRIMER.stl, config.json, LISEZMOI.txt, materiel.csv, schema-cablage.svg, prompt-claude.txt.
+- Bouton « Vers Cura » : télécharge une seule pièce (base, couvercle, capuchons) ; ouverture auto via association .stl → Cura + « Toujours ouvrir » dans Chrome.
 - Contrôle plateau : réglage du plateau (400 × 400 par défaut = imprimante de Michel, Z 190, hauteur de portique 25), alerte si la base ne rentre pas (ou seulement tournée de 45°).
 
 ## Cotes à mesurer par Michel (valeurs actuelles = estimations)

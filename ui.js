@@ -1141,6 +1141,20 @@
     btn.disabled = false; btn.innerHTML = btnHtml;
   }
   $('#btnZip').addEventListener('click', downloadZip);
+  async function sendOne(kind) {
+    if (!model) { toast('Ajoute au moins un élément.'); return; }
+    try {
+      const M = model, data = kind === 'base' ? stlBase(M, buildBase(M).mesh()) : kind === 'couvercle' ? stlLid(M, buildLid(M).mesh()) : stlButtons(M);
+      await saveFile('coffret-' + kind + '.stl', new Blob([data], { type: 'model/stl' }));
+      toast('coffret-' + kind + '.stl téléchargé : clique-le dans la barre de téléchargements pour l’ouvrir dans Cura.');
+    } catch (e) { console.error(e); toast('Erreur : ' + e.message); }
+  }
+  $('#btnCura').addEventListener('click', e => {
+    const r = e.currentTarget.getBoundingClientRect(), A = [{ h: 'Une pièce à la fois (STL)' }, { l: 'Base', fn: () => sendOne('base') }, { l: 'Couvercle', fn: () => sendOne('couvercle') }];
+    if (model && buttonCaps(model).length) A.push({ l: 'Capuchons des boutons', fn: () => sendOne('boutons') });
+    A.push({ sep: 1 }, { l: 'Ouverture automatique dans Cura ?', fn: () => alert('Une seule fois :\n1. Clique-droit sur un .stl dans l’Explorateur Windows → Ouvrir avec → UltiMaker Cura → « Toujours ».\n2. Dans Chrome, après un téléchargement de .stl : flèche du fichier dans la barre de téléchargements → « Toujours ouvrir les fichiers de ce type ».\nEnsuite chaque clic ici ouvre directement la pièce dans Cura.') });
+    showMenu(A, Math.max(6, r.right - 240), r.bottom + 4); e.stopPropagation();
+  });
 
   // ---------- configuration (JSON) ----------
   const modal = $('#modal'), ta = $('#cfgText');
