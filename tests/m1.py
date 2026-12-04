@@ -1,0 +1,23 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader'])
+    pg=b.new_page(viewport={'width':1400,'height':900}); errs=[]
+    pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('console',lambda m: errs.append(m.text) if m.type=='error' else None)
+    pg.goto('file:///home/claude/configurateur/index.html'); pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_timeout(1200)
+    pg.click('#steps [data-step="2"]'); pg.wait_for_timeout(300)
+    r=pg.evaluate("(()=>{const r=document.querySelector('#plan').getBoundingClientRect();return [r.left,r.top,r.width,r.height]})()")
+    print(r, pg.evaluate("__coffret.cfg.items.map(i=>[i.name,i.cx,i.cy])"))
+    pg.keyboard.press('Control+a'); pg.wait_for_timeout(300)
+    print('sel panel:', pg.inner_text('#props')[:120].replace('\n',' | '))
+    pg.click('#props >> text=À gauche'); pg.wait_for_timeout(500)
+    print(pg.evaluate("__coffret.cfg.items.map(i=>[i.name,i.cx,i.cy])"))
+    pg.click('#props >> text=Grouper'); pg.wait_for_timeout(300)
+    print(pg.evaluate("__coffret.cfg.items.map(i=>i.g)"))
+    pg.keyboard.press('Control+c'); pg.keyboard.press('Control+v'); pg.wait_for_timeout(500)
+    print(len(pg.evaluate("__coffret.cfg.items")))
+    pg.screenshot(path='/tmp/m_a.png')
+    pg.mouse.click(r[0]+r[2]/2, r[1]+r[3]/2, button='right'); pg.wait_for_timeout(300)
+    print('menu:', pg.inner_text('#ctx')[:300].replace('\n',' | '))
+    pg.screenshot(path='/tmp/m_b.png')
+    pg.keyboard.press('Escape'); pg.keyboard.press('Control+z'); pg.wait_for_timeout(500)
+    print(len(pg.evaluate("__coffret.cfg.items")), errs); b.close()

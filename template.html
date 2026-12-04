@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Configurateur de coffret</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Palette : plan d'atelier. Bleu nuit, traits bleu acier, ambre pour ce qui se manipule.
+   Mise en page : catalogue à gauche, plan et vue 3D au centre, contrôles à droite. */
+:root{
+  --bg:#0c1824; --panel:#122234; --panel2:#183049; --line:#2a4660; --ink:#e8f0f8; --mut:#93aac0;
+  --accent:#f3ae45; --ok:#5fc48a; --bad:#ef6a5e;
+  --grid:#14263a; --grid2:#1d3a54; --wall:#2a4864; --wall-line:#6a90b2; --cavity:#0e2033; --boss:#f3ae45;
+  --win:#46d3c8; --port:#ee8f1f; --view:#0b1722; --base:#b9c8d6; --lid:#f3d08a;
+  --font:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif; --mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--font);display:flex;flex-direction:column}
+h1{font-size:18px;margin:0;font-weight:600;letter-spacing:.2px}
+h2{font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--mut);margin:18px 0 8px;font-weight:600}
+h3{font-size:13px;margin:12px 0 6px;font-weight:600}
+.top{display:flex;gap:12px 20px;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:var(--panel)}
+.top p{margin:2px 0 0;color:var(--mut);font-size:12.5px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
+.btn:hover{border-color:var(--wall-line)}
+.btn:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#1b1304;font-weight:600}
+.btn.danger{color:#ffb3ab}
+.btn:disabled{opacity:.6;cursor:wait}
+.app{flex:1;min-height:0;display:grid;grid-template-columns:320px 1fr}
+.side{overflow:auto;border-right:1px solid var(--line);padding:4px 14px 20px;background:var(--panel)}
+.side h2:first-child{margin-top:12px}
+.cat-group h3{color:var(--ink)}
+.cat-list{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:12.5px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--c,#888);border-radius:6px;padding:5px 9px;cursor:pointer;text-align:left}
+.chip:hover{border-color:var(--wall-line);border-left-color:var(--c)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:minmax(320px,1.15fr) minmax(280px,1fr) auto;gap:12px;padding:12px;min-height:0;overflow:auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-height:0;min-width:0}
+.card .bar{display:flex;gap:10px 14px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--mut)}
+.card .bar strong{color:var(--ink);font-weight:600}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line)}
+.tools .btn{padding:5px 10px;font-size:12.5px}
+.tools .sep{width:1px;height:20px;background:var(--line);margin:0 4px}
+.stage{position:relative;flex:1;min-height:0}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#plan{background:var(--bg);cursor:crosshair;border-radius:0 0 10px 10px}
+#gl{border-radius:0 0 10px 10px;cursor:grab}
+.plan-card{grid-column:1;grid-row:1}.view-card{grid-column:1;grid-row:2}.info-card{grid-column:2;grid-row:1 / span 2;overflow:auto}
+.pad{padding:12px 14px}
+.proj-card{grid-column:1 / -1;grid-row:3}
+.proj-grid{display:grid;grid-template-columns:minmax(280px,1fr) minmax(0,2fr);gap:18px;padding:12px 14px}
+.proj-grid h3{margin:4px 0 8px}
+#bom{width:100%;border-collapse:collapse;font-size:12.5px}
+#bom th{text-align:left;color:var(--mut);font-weight:600;padding:4px 6px;border-bottom:1px solid var(--line)}
+#bom td{padding:5px 6px;border-bottom:1px solid var(--grid2);vertical-align:top}
+#bom td small{display:block;color:var(--mut);font-size:11.5px}
+#bom td.qty{text-align:right;font-family:var(--mono);white-space:nowrap}
+.schema{background:#fff;border-radius:8px;overflow:auto;max-height:640px;color:#14212e;padding:6px}
+.schema svg{display:block;width:100%;height:auto;min-width:640px}
+.proj-grid textarea{min-height:0;font-size:12.5px}
+#promptText{font-family:var(--mono);font-size:11.5px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mut)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.radios{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.radios label{display:flex;gap:5px;align-items:center;cursor:pointer;color:var(--ink)}
+.hint{color:var(--mut);font-size:12.5px;margin:8px 0}
+.fld{display:flex;flex-direction:column;gap:3px;margin:8px 0;font-size:12.5px;color:var(--mut)}
+.fld.inline{flex-direction:row;align-items:center;justify-content:space-between;gap:10px}
+.fld.inline span{flex:1}
+input[type=text],input[type=number],select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 8px;width:100%}
+input[type=number]{font-family:var(--mono)}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btnrow{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
+.prop-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:8px}
+summary{cursor:pointer;font-weight:600;font-size:13px}
+dl.dims{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0}
+dl.dims dt{color:var(--mut)} dl.dims dd{margin:0;font-family:var(--mono);font-size:13px}
+.warns{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.warns li{padding:7px 9px;border-radius:6px;font-size:12.5px;border-left:4px solid var(--bad);background:#2a1a1f}
+.warns li.ok{border-left-color:var(--ok);background:#12281f}
+.keys{font-size:12.5px;color:var(--mut);margin:12px 0 0;padding-left:16px}
+kbd{font-family:var(--mono);font-size:11.5px;background:var(--bg);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;color:var(--ink)}
+#busy{color:var(--accent)}
+#glmsg[hidden]{display:none}
+#glmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;color:var(--mut)}
+.modal{position:fixed;inset:0;background:rgba(5,12,20,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal[hidden]{display:none}
+.dialog{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;width:min(680px,100%);max-height:90%;display:flex;flex-direction:column}
+.dialog h2{margin-top:0}
+.dialog textarea{flex:1;min-height:220px;font-family:var(--mono);font-size:12px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#06101a;border:1px solid var(--wall-line);color:var(--ink);padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:92%;z-index:30;text-align:center}
+#toast.show{opacity:1}
+.steps{display:flex;gap:6px;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--panel);overflow-x:auto}
+.steps button{flex:1 0 auto;font:inherit;color:var(--mut);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;white-space:nowrap;min-height:40px}
+.steps button b{display:inline-block;width:22px;height:22px;line-height:22px;border-radius:50%;text-align:center;background:var(--line);color:var(--ink);margin-right:6px;font-size:12px}
+.steps button[aria-current="true"]{color:#1b1304;background:var(--accent);border-color:var(--accent);font-weight:600}
+.steps button[aria-current="true"] b{background:#1b1304;color:var(--accent)}
+.steps button.done b{background:var(--ok,#3aa76d);color:#06150d}
+.seg{display:none !important}
+.side .sub{display:none}
+body[data-sub="add"] .sub[data-sub="add"],body[data-sub="sel"] .sub[data-sub="sel"],body[data-sub="box"] .sub[data-sub="box"],body[data-sub="perso"] .sub[data-sub="perso"],body[data-sub="perso"] .sub[data-sub="sel"]{display:block !important}
+.sugg{margin:10px 0 4px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.sugg h3{margin:0 0 6px;font-size:13px}
+.sugg .why{color:var(--mut);font-size:12px;margin:2px 0 8px}
+.sugg .chip.rec{border-color:var(--accent)}
+.sugg .row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.stepnav{display:flex;gap:8px;margin-top:16px;position:sticky;bottom:0;background:var(--panel);padding:8px 0}
+.stepnav .btn{flex:1;min-height:44px}
+body[data-step="1"] .t23,body[data-step="4"] .t23{display:none !important}
+body:not([data-step="4"]) #faceTabs{display:none !important}
+@media (max-width:1100px){
+  .proj-card{grid-row:auto}
+  .proj-grid{grid-template-columns:minmax(0,1fr)}
+  html,body{height:auto}
+  .app{grid-template-columns:1fr}
+  .side{border-right:0;border-bottom:1px solid var(--line);max-height:none}
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:none;overflow:visible}
+  .plan-card,.view-card,.info-card{grid-column:1;grid-row:auto}
+  .stage{flex:none;height:min(70vw,460px);min-height:300px}
+}
+.seg,.tabs,.status,.quick{display:none}
+@media (max-width:800px){
+  html,body{height:auto;min-height:100dvh}
+  body{display:block;padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+  .top{padding:8px 12px;gap:8px}
+  .top p,.top .long{display:none}
+  h1{font-size:16px}
+  .actions .btn{padding:7px 10px}
+  .app{display:block}
+  main{display:flex;flex-direction:column;gap:10px;padding:8px;overflow:visible}
+  [data-panel]{display:none !important}
+  body[data-tab="plan"] [data-panel="plan"],body[data-tab="view"] [data-panel="view"],body[data-tab="proj"] [data-panel="proj"]{display:flex !important}
+  body[data-tab="items"] .side{display:block !important}
+  .info-card{order:-1}
+  .side{border:0;border-bottom:0;padding:8px 12px 24px;overflow:visible;max-height:none}
+  .seg button{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 6px;min-height:44px}
+  .seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#1b1304;font-weight:600}
+  .stepnav{bottom:calc(58px + env(safe-area-inset-bottom))}
+  .tabs{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+  .tabs button{font:inherit;font-size:13px;color:var(--mut);background:none;border:0;padding:12px 4px 10px;min-height:56px;border-top:3px solid transparent}
+  .tabs button[aria-current="true"]{color:var(--accent);border-top-color:var(--accent);font-weight:600}
+  .plan-card .bar .legend{display:none}
+  .tools{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .tools .btn{flex:none;min-height:40px}
+  .status{display:block;padding:7px 12px;font-size:12.5px;border-bottom:1px solid var(--line);color:var(--mut);cursor:pointer}
+  .status.bad{color:#ffb3ab}.status.ok{color:#9be0b9}
+  .quick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--panel2)}
+  .quick[hidden]{display:none}
+  .quick strong{flex:1 1 100%;font-size:13px}
+  .quick .btn{padding:8px 10px;min-height:40px}
+  .stage{flex:none;height:calc(100dvh - 330px);min-height:300px;max-height:75dvh}
+  .view-card .stage{height:calc(100dvh - 250px)}
+  input[type=text],input[type=number],select,textarea{font-size:16px;min-height:44px}
+  input[type=checkbox]{width:24px;height:24px}
+  .btn{min-height:42px}
+  .chip{padding:10px 12px;font-size:14px}
+  .cat-list{gap:8px}
+  .schema svg{min-width:860px}
+  .card .bar{padding:8px 10px}
+  .dialog{max-height:85dvh}
+  #toast{bottom:calc(76px + env(safe-area-inset-bottom))}
+}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Configurateur de coffret</h1>
+    <p>Pose tes cartes, ton rail DIN et tes prises sur le plan. Le coffret s’ajuste autour, tu télécharges les STL.</p>
+  </div>
+  <div class="actions">
+    <button id="btnZip" class="btn primary" type="button"><span class="long">Télécharger les </span>STL (.zip)</button>
+    <button id="btnCfg" class="btn" type="button">Configuration</button>
+  </div>
+</header>
+<nav id="steps" class="steps" aria-label="Étapes">
+  <button type="button" data-step="1"><b>1</b>Composants</button>
+  <button type="button" data-step="2"><b>2</b>Placement</button>
+  <button type="button" data-step="3"><b>3</b>Boîtier</button>
+  <button type="button" data-step="4"><b>4</b>Intérieur / extérieur</button>
+</nav>
+<div class="app">
+  <aside class="side" data-panel="items">
+    <div class="seg" role="tablist" aria-label="Sections">
+      <button type="button" data-sub="add" aria-pressed="true">Ajouter</button>
+      <button type="button" data-sub="sel" aria-pressed="false">Sélection</button>
+      <button type="button" data-sub="box" aria-pressed="false">Coffret</button>
+    </div>
+    <div class="sub" data-sub="add">
+      <h2>1 · Choisis tes composants</h2>
+      <div id="sugg1"></div>
+      <h2>Modèles de départ</h2>
+      <div id="tpls" class="cat-list"></div>
+      <h2>Catalogue</h2>
+      <div id="catalog"></div>
+    </div>
+    <div class="sub" data-sub="perso">
+      <h2>4 · Personnalise l’intérieur et l’extérieur</h2>
+      <p class="hint">Choisis la face sur le plan (Couvercle, Dessous, Parois), puis ajoute textes, symboles et perçages.</p>
+      <div id="sugg4"></div>
+      <div id="catalogPerso"></div>
+    </div>
+    <div class="sub" data-sub="sel">
+      <h2>2 · Élément sélectionné</h2>
+      <div id="sugg2"></div>
+      <div id="props"></div>
+    </div>
+    <div class="sub" data-sub="box">
+      <h2>3 · Ajuste le boîtier</h2>
+      <div id="sugg3"></div>
+      <details id="boxset" open>
+        <summary>Réglages du coffret</summary>
+        <div id="params"></div>
+      </details>
+    </div>
+    <div class="stepnav"><button id="stPrev" class="btn" type="button">← Précédent</button><button id="stNext" class="btn primary" type="button">Suivant →</button></div>
+  </aside>
+  <main>
+    <section class="card plan-card" data-panel="plan">
+      <div class="bar"><strong>Plan de dessus</strong>
+        <span class="legend"><span><i style="background:var(--win)"></i>fenêtre</span><span><i style="background:var(--port)"></i>passage de câble</span><span><i style="background:var(--boss)"></i>vis du couvercle</span></span>
+        <button id="btnFit" class="btn" type="button">Recadrer</button>
+      </div>
+      <div class="tools" id="faceTabs" role="tablist" aria-label="Face affichée">
+        <button class="btn primary" data-fv="tout" type="button" title="Tout voir">Tout</button>
+        <button class="btn" data-fv="couvercle" type="button" title="Textes, symboles et perçages du couvercle">Couvercle</button>
+        <button class="btn" data-fv="dessous" type="button" title="Textes, symboles et perçages du dessous">Dessous</button>
+        <button class="btn" data-fv="mur" type="button" title="Textes sur les parois et passages de câble">Parois</button>
+      </div>
+      <div class="tools">
+        <button id="btnUndo" class="btn" type="button" disabled>Annuler</button>
+        <button id="btnRedo" class="btn" type="button" disabled>Rétablir</button>
+        <button id="btnSel" class="btn" type="button" aria-pressed="false" title="Sélection multiple : touche plusieurs éléments ou trace un cadre (sur ordinateur : Maj + clic)">Sélection multiple</button>
+        <span class="sep t23"></span>
+        <button id="btnOpt" class="btn t23 primary" type="button" title="Cherche le placement le plus compact (ou le plus petit pour la forme choisie : cœur, étoile, rond)">Optimiser la place</button>
+        <button id="btnOptLU" class="btn t23 primary" type="button" title="Cherche un placement qui laisse un coin ou un creux vide, puis découpe le coffret en L ou en U autour des éléments">Forme L / U adaptée</button>
+        <span class="sep t23"></span>
+        <button id="btnWall" class="btn t23" type="button" title="Colle l’élément sélectionné au bord le plus proche">Au bord</button>
+        <button id="btnCenH" class="btn t23" type="button" title="Centre l’élément sélectionné horizontalement">Centrer ↔</button>
+        <button id="btnCenV" class="btn t23" type="button" title="Centre l’élément sélectionné verticalement">Centrer ↕</button>
+      </div>
+      <div id="status" class="status" role="button" tabindex="0"></div>
+      <div id="quick" class="quick" hidden>
+        <strong id="qName"></strong>
+        <button id="qRot" class="btn" type="button">Pivoter</button>
+        <button id="qDup" class="btn" type="button">Dupliquer</button>
+        <button id="qDel" class="btn danger" type="button">Suppr.</button>
+        <button id="qMore" class="btn" type="button" title="Plus d’actions : copier, grouper, aligner…">⋯</button>
+        <button id="qSet" class="btn primary" type="button">Réglages</button>
+      </div>
+      <div class="stage"><canvas id="plan" aria-label="Plan de dessus du coffret"></canvas></div>
+    </section>
+    <section class="card view-card" data-panel="view">
+      <div class="bar"><strong>Aperçu 3D <span id="busy" hidden>calcul…</span></strong>
+        <span class="radios">
+          <label><input type="radio" name="m3d" value="explode" checked>Éclaté</label>
+          <label><input type="radio" name="m3d" value="closed">Fermé</label>
+          <label><input type="radio" name="m3d" value="none">Sans couvercle</label>
+          <label><input type="checkbox" id="showComps" checked>Composants</label>
+        </span>
+      </div>
+      <div class="stage"><canvas id="gl" aria-label="Aperçu 3D du coffret"></canvas><div id="glmsg" hidden>L’aperçu 3D demande WebGL, indisponible ici. Le plan et le téléchargement des STL fonctionnent quand même.</div></div>
+    </section>
+    <section class="card proj-card" data-panel="proj">
+      <div class="bar"><strong>Projet : matériel, câblage et prompt</strong>
+        <span class="radios">
+          <button id="btnPrompt" class="btn primary" type="button">Copier le prompt pour Claude</button>
+          <button id="btnSvg" class="btn" type="button">Schéma (.svg)</button>
+          <button id="btnCsv" class="btn" type="button">Liste (.csv)</button>
+        </span>
+      </div>
+      <div class="proj-grid">
+        <div>
+          <h3>Liste du matériel</h3>
+          <table id="bom"></table>
+          <h3>Ton besoin</h3>
+          <textarea id="needText" rows="4" aria-label="Description du besoin pour le code"></textarea>
+          <h3>Prompt prêt à coller dans Claude</h3>
+          <textarea id="promptText" rows="12" readonly aria-label="Prompt généré"></textarea>
+        </div>
+        <div>
+          <h3>Schéma de câblage de principe</h3>
+          <div id="schema" class="schema"></div>
+        </div>
+      </div>
+    </section>
+    <section class="card info-card" data-panel="proj">
+      <div class="bar"><strong>Résultat</strong></div>
+      <div class="pad">
+        <div id="info"></div>
+        <ul class="keys">
+          <li>Glisse un élément pour le déplacer, il s’aimante aux bords des autres.</li>
+          <li><kbd>Ctrl</kbd>+<kbd>Z</kbd> annule. <kbd>R</kbd> pivote, <kbd>Suppr</kbd> supprime, les flèches ajustent au demi-millimètre.</li>
+          <li>Molette : zoom du plan. Double-clic : recadrer.</li>
+          <li>Vue 3D : glisse pour tourner, molette pour zoomer.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="modal" class="modal" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-label="Configuration">
+    <h2>Configuration</h2>
+    <p class="hint">Copie ce texte pour garder ton coffret, ou colle une configuration enregistrée puis clique sur Appliquer.</p>
+    <textarea id="cfgText" spellcheck="false" aria-label="Configuration au format JSON"></textarea>
+    <div class="btnrow">
+      <button id="mCopy" class="btn" type="button">Copier</button>
+      <button id="mSave" class="btn" type="button">Télécharger (.json)</button>
+      <label class="btn" for="mFile">Charger un fichier</label><input type="file" id="mFile" accept=".json,application/json" hidden>
+      <button id="mApply" class="btn primary" type="button">Appliquer</button>
+      <button id="mClose" class="btn" type="button">Fermer</button>
+    </div>
+  </div>
+</div>
+<nav id="tabs" class="tabs" aria-label="Sections de l’application">
+  <button type="button" data-tab="plan">Plan</button>
+  <button type="button" data-tab="view">3D</button>
+  <button type="button" data-tab="items">Éléments</button>
+  <button type="button" data-tab="proj">Projet</button>
+</nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+/*ENGINE*/
+</script>
+<script>
+/*UI*/
+</script>
+</body>
+</html>
