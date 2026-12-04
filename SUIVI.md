@@ -16,7 +16,7 @@ Dernière mise à jour : 4 décembre 2026
   - Prise 45×45 : support vissé sur 2 colonnes (entraxe 60).
   - Embase C14 + fusible + interrupteur AC-01A : découpe paroi + 2 trous de vis.
 - Export ZIP : base.stl, couvercle.stl, boutons.stl, VERIF-composants-NE-PAS-IMPRIMER.stl, config.json, LISEZMOI.txt, materiel.csv, schema-cablage.svg, prompt-claude.txt.
-- Contrôle plateau : réglage du plateau (235 × 235 par défaut), alerte si la base ne rentre pas (ou seulement tournée de 45°).
+- Contrôle plateau : réglage du plateau (400 × 400 par défaut = imprimante de Michel, Z 190, hauteur de portique 25), alerte si la base ne rentre pas (ou seulement tournée de 45°).
 
 ## Cotes à mesurer par Michel (valeurs actuelles = estimations)
 - [ ] Prises modulables : largeur d'une prise (50), profondeur totale face → arrière (48), fenêtres d'assemblage : hauteur du centre depuis l'arrière (14), entraxe (14), largeur (6), hauteur (2).
@@ -33,6 +33,7 @@ Dernière mise à jour : 4 décembre 2026
 ## Problèmes rencontrés
 - 04/12 : Cura « Impossible de trouver un emplacement / Impossible de découper » → modèle hors du volume d'impression (zébré jaune/gris).
   Causes : base trop grande pour le plateau 235 × 235 (oreilles comprises) et/ou tous les STL ouverts ensemble (dont composants).
+  Cause la plus probable (vu le profil Cura 400×400, portique 25 mm et l'ombre de la tête sur la capture) : séquence d'impression « Un à la fois » → Cura refuse les pièces plus hautes que le portique (25 mm) quand il y en a plusieurs. Solution : « Tout en même temps ».
   Corrigé : alerte plateau, fichier de vérification renommé, conseil d'ouvrir base et couvercle séparément.
 
 ## Journal des décisions

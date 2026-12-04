@@ -182,7 +182,7 @@ let _uid = 0;
 const newId = () => 'e' + (++_uid) + Math.floor(Math.random() * 1000);
 
 function defaultParams() {
-  return { bedX: 235, bedY: 235, wall: 2.4, floor: 2.4, lid: 2.4, margin: 0.5, topClr: 1.5, boss: 7, pilot: 2.6, reach: 12, ears: true, digits: true, railMode: 'screw', fix: 'screw', fixL: 0, fixW: 0, lidHoles: 'knock', compFix: 'pilot', insertD: 4.2, insertL: 5.7, shape: 'rect', nSide: 'hd', nW: 40, nH: 30, nOff: 0, screws: 'corners' };
+  return { bedX: 400, bedY: 400, wall: 2.4, floor: 2.4, lid: 2.4, margin: 0.5, topClr: 1.5, boss: 7, pilot: 2.6, reach: 12, ears: true, digits: true, railMode: 'screw', fix: 'screw', fixL: 0, fixW: 0, lidHoles: 'knock', compFix: 'pilot', insertD: 4.2, insertL: 5.7, shape: 'rect', nSide: 'hd', nW: 40, nH: 30, nOff: 0, screws: 'corners' };
 }
 
 function makeItem(type, name, p, cx, cy, rot) {
