@@ -8,7 +8,10 @@ Utilisateur : Michel (formateur électricité, maker). Réponses en français, t
 ```
 python3 build.py        # template.html + engine.js + project.js + ui.js -> index.html
 ```
-`index.html` est le seul livrable (publié comme artifact claude.ai, slug 11d9f68d-d9a0-474f-b49c-7979bb8b67a7).
+`index.html` est le seul livrable. Publié à deux endroits, à garder synchrones à chaque modification :
+- GitHub Pages : dépôt https://github.com/Michto-p/configurateur-coffret (branche main, racine) → https://michto-p.github.io/configurateur-coffret/
+- artifact claude.ai, slug 11d9f68d-d9a0-474f-b49c-7979bb8b67a7.
+Toujours committer index.html reconstruit avec les sources, puis `git push`.
 Ne jamais éditer index.html à la main.
 
 ## Fichiers
