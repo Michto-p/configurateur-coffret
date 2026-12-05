@@ -4,6 +4,8 @@ Lien : https://claude.ai/artifact/3CrVtjtmUA5GN93TPFkdk2
 Dernière mise à jour : 4 décembre 2026
 
 ## État actuel (fonctionnel, vérifié en calcul, rien d'imprimé)
+- Accueil : continuer, nouveau projet, ouvrir un .json, 5 modèles (Déco Noël, Prises pilotées, Boîtier de commande, Coffret modulaire, Alim + connecteurs), liste « Mes projets » (ouvrir, renommer, dupliquer, exporter, supprimer). Projets stockés dans le navigateur (localStorage, par site : claude.ai et GitHub Pages ne partagent pas les projets → passer par Exporter/Ouvrir).
+- Bandeau d'aide par étape ; « Terminer ✓ » ouvre l'écran de fin (dimensions, plateau, alertes, téléchargements).
 - Assistant 4 étapes : Composants → Placement → Boîtier → Intérieur/extérieur, avec préréglages.
 - Plan : sélection multiple (Maj+clic, cadre, bouton « Sélection multiple »), groupes rigides (Ctrl+G), copier/couper/coller/dupliquer, aligner/répartir, menus contextuels (clic droit / appui long), annuler/rétablir.
 - Boîtier : taille auto ou fixe (cadre ancré, ±5 mm, centrage), formes rectangle / L / U / cœur / étoile / rond, optimiseur.

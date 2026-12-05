@@ -91,6 +91,24 @@ kbd{font-family:var(--mono);font-size:11.5px;background:var(--bg);border:1px sol
 #busy{color:var(--accent)}
 #glmsg[hidden]{display:none}
 #glmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;color:var(--mut)}
+.home{position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:28px 18px 40px}
+.home[hidden]{display:none}
+.home .wrap{max-width:980px;margin:0 auto}
+.home h1{font-size:26px}.home .lead{color:var(--mut);margin:6px 0 22px;max-width:640px}
+.home h2{margin:26px 0 10px}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.hcard{font:inherit;text-align:left;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-height:110px}
+.hcard:hover{border-color:var(--accent)}.hcard b{font-size:15px}.hcard span{color:var(--mut);font-size:13px}
+.hcard.main{border-color:var(--accent);background:var(--panel2)}.hcard .ic{font-size:24px;line-height:1}
+.plist{display:flex;flex-direction:column;gap:8px}
+.prow{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.prow .nm{flex:1;min-width:0;cursor:pointer}.prow .nm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.prow .nm span{color:var(--mut);font-size:12.5px}
+.prow .btn{padding:6px 9px;font-size:12.5px}
+.ptitle{display:flex;gap:12px;align-items:center;min-width:0}.ptitle h1{cursor:text;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+.stephint{margin:12px 0 4px;padding:10px 12px;border-radius:8px;background:var(--panel2);border-left:4px solid var(--accent);font-size:13px}
+.stephint b{display:block;font-size:14px;margin-bottom:2px}
+.fin{max-width:560px}.fin .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:10px 0;font-size:13.5px}.fin .kv span:nth-child(odd){color:var(--mut)}
+.fin ul{margin:6px 0 10px;padding-left:18px;color:#ffcf8a;font-size:13px}.fin .dl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 .modal{position:fixed;inset:0;background:rgba(5,12,20,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
 .modal[hidden]{display:none}
 .dialog{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;width:min(680px,100%);max-height:90%;display:flex;flex-direction:column}
@@ -173,9 +191,9 @@ body:not([data-step="4"]) #faceTabs{display:none !important}
 </head>
 <body>
 <header class="top">
-  <div>
-    <h1>Configurateur de coffret</h1>
-    <p>Pose tes cartes, ton rail DIN et tes prises sur le plan. Le coffret s’ajuste autour, tu télécharges les STL.</p>
+  <div class="ptitle">
+    <button id="btnHome" class="btn" type="button" title="Accueil : mes projets">⌂ Accueil</button>
+    <div><h1 id="projName" tabindex="0" title="Renommer le projet">Mon coffret</h1><p id="projSub">Enregistré automatiquement</p></div>
   </div>
   <div class="actions">
     <button id="btnZip" class="btn primary" type="button"><span class="long">Télécharger les </span>STL (.zip)</button>
@@ -191,6 +209,7 @@ body:not([data-step="4"]) #faceTabs{display:none !important}
 </nav>
 <div class="app">
   <aside class="side" data-panel="items">
+    <div id="stepHint" class="stephint"></div>
     <div class="seg" role="tablist" aria-label="Sections">
       <button type="button" data-sub="add" aria-pressed="true">Ajouter</button>
       <button type="button" data-sub="sel" aria-pressed="false">Sélection</button>
@@ -329,6 +348,8 @@ body:not([data-step="4"]) #faceTabs{display:none !important}
   <button type="button" data-tab="proj">Projet</button>
 </nav>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="home" class="home" hidden></div>
+<div id="finish" class="modal" hidden><div class="dialog fin" role="dialog" aria-modal="true" aria-label="Coffret terminé"></div></div>
 <script>
 /*ENGINE*/
 </script>

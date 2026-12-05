@@ -6,7 +6,17 @@
   const KEY = 'coffret-cfg-v1';
 
   // ---------- état ----------
-  let cfg = loadCfg() || defaultCfg();
+  // ---------- projets (plusieurs, enregistrés dans le navigateur) ----------
+  const PKEY = 'coffret-projets-v1', CKEY = 'coffret-courant';
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  let projects = [];
+  try { projects = JSON.parse(localStorage.getItem(PKEY)) || []; } catch (e) { projects = []; }
+  if (!projects.length) { try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && Array.isArray(old.items)) projects.push({ id: uid(), name: 'Mon coffret', updated: Date.now(), cfg: old }); } catch (e) { /* rien */ } }
+  let curId = null; try { curId = localStorage.getItem(CKEY); } catch (e) { curId = null; }
+  if (!projects.some(p => p.id === curId)) curId = projects.length ? projects[0].id : null;
+  const curProj = () => projects.find(p => p.id === curId);
+  function saveProjects() { try { localStorage.setItem(PKEY, JSON.stringify(projects)); if (curId) localStorage.setItem(CKEY, curId); } catch (e) { /* stockage indisponible */ } }
+  let cfg = (() => { const p = curProj(); try { return p ? cfgFromJSON(p.cfg, true) : defaultCfg(); } catch (e) { return defaultCfg(); } })();
   let model = null, sel = null, drag = null, pan = null, msel = new Set(), clip = [], pasteN = 0, marq = null, selMode = false;
   const isSel = id => sel === id || msel.has(id);
   let view = { s: 3, ox: 20, oy: 300, fit: true };
@@ -23,7 +33,8 @@
   }
   function loadCfg() { try { const c = JSON.parse(localStorage.getItem(KEY)); return c ? cfgFromJSON(c, true) : null; } catch (e) { return null; } }
   const sanitizeImport = c => cfgFromJSON(c, false);
-  function persist() { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) { /* stockage indisponible */ } }
+  let building = false;
+  function persist() { const p = curProj(); if (!p || building) return; p.cfg = JSON.parse(JSON.stringify(cfg)); p.updated = Date.now(); saveProjects(); }
 
   // ---------- utilitaires ----------
   let toastT;
@@ -72,13 +83,15 @@
     document.querySelectorAll('#steps button').forEach(b => { const k = +b.dataset.step; b.classList.toggle('done', k < step); if (k === step) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
     setSub(SUB_OF[step]);
     if (step !== 4 && faceView !== 'tout') setFaceView('tout', true);
-    $('#stPrev').disabled = step === 1; $('#stNext').textContent = step === 4 ? 'Télécharger les STL' : 'Suivant →';
+    $('#stPrev').disabled = step === 1; $('#stNext').textContent = step === 4 ? 'Terminer ✓' : 'Suivant →';
+    const H = { 1: ['Étape 1 sur 4 · Composants', 'Touche ce qui va dans ton coffret pour l’ajouter. Tu pourras en rajouter plus tard.'], 2: ['Étape 2 sur 4 · Placement', 'Glisse les éléments sur le plan. Clic droit ou appui long : copier, grouper, aligner…'], 3: ['Étape 3 sur 4 · Boîtier', 'Taille, forme, épaisseurs et fermeture. Les préréglages font le gros du travail.'], 4: ['Étape 4 sur 4 · Finitions', 'Perçages, boutons, textes et symboles sur le couvercle, le dessous et les parois.'] }[step];
+    const sh = $('#stepHint'); if (sh) { sh.textContent = ''; sh.append(el('b', null, H[0]), document.createTextNode(H[1])); }
     if (mq.matches) setTab(step === 2 ? 'plan' : 'items');
     renderSuggest(); drawPlan();
     const sd = document.querySelector('.side'); if (sd) sd.scrollTop = 0;
   }
   $('#stPrev').addEventListener('click', () => setStep(step - 1));
-  $('#stNext').addEventListener('click', () => { if (step === 4) $('#btnZip').click(); else setStep(step + 1); });
+  $('#stNext').addEventListener('click', () => { if (step === 4) openFinish(); else setStep(step + 1); });
   document.querySelectorAll('#steps button').forEach(b => b.addEventListener('click', () => setStep(+b.dataset.step)));
 
   const catEntry = label => { for (const g of CATALOG) for (const en of g.entries) if (en.label === label) return en; return null; };
@@ -1246,12 +1259,100 @@
     for (const [lab, fn] of TPL) { const b = el('button', 'chip', lab); b.type = 'button'; b.style.setProperty('--c', '#f3ae45'); b.addEventListener('click', () => { cfg = fn(); sel = null; buildParams(); renderProps(); view.fit = true; update(); toast('Modèle « ' + lab + ' » chargé. Annuler te ramène avant.'); }); host.append(b); }
   })();
 
+
+  // ---------- accueil ----------
+  function tplFromLabels(list) {
+    return () => { const save = cfg, ss = sel; building = true; cfg = { v: 1, p: defaultParams(), items: [] }; for (const [lab, n] of list) for (let k = 0; k < (n || 1); k++) { const en = catEntry(lab); if (en) addFromCatalog(en); } try { const o = makeOptimizer(cfg, 400); let g = 0; while (!o.step(80) && g++ < 400); o.apply(); } catch (e) { console.error(e); }
+      const out = cfg; cfg = save; sel = ss; building = false; return out; };
+  }
+  const HOME_TPL = [
+    ['🎄', 'Déco de Noël', 'Wemos D1 mini, relais, alim 5 V : piloter guirlandes et illuminations.', defaultCfg],
+    ['🔌', 'Prises pilotées', 'Wemos, 3 relais, bloc de 3 prises à fleur, embase secteur avec fusible, Wago.', tplFromLabels([['Wemos D1 mini'], ['Relais CW-019', 3], ['Alim 5 V HLK-PM01'], ['Bloc de prises modulables (3 prises)'], ['Embase secteur C14 + fusible + interrupteur (AC-01A)'], ['Wago 221 – 5 pôles', 2]])],
+    ['🔘', 'Boîtier de commande', 'Wemos et micro-switch avec capuchons imprimés, presse-étoupe.', tplFromLabels([['Wemos D1 mini'], ['Micro-switch 6×6×9,5 + capuchon captif', 3], ['Presse-étoupe PG7']])],
+    ['🗄️', 'Coffret modulaire', 'Rail DIN avec appareils modulaires.', tplModular],
+    ['⚡', 'Alim + connecteurs', 'Alimentation 5 V, entrée secteur et sorties.', tplPower]
+  ];
+  const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'à l’instant' : m < 60 ? 'il y a ' + m + ' min' : m < 1440 ? 'il y a ' + Math.round(m / 60) + ' h' : new Date(t).toLocaleDateString('fr-FR'); };
+  function openProject(id, st) {
+    const p = projects.find(x => x.id === id); if (!p) return;
+    curId = id; saveProjects();
+    try { cfg = cfgFromJSON(p.cfg, true); } catch (e) { cfg = defaultCfg(); }
+    sel = null; msel = new Set(); hist = []; hpos = -1;
+    buildParams(); renderProps(); renderQuick(); view.fit = true; cam.fit = true; update(); commitHist();
+    $('#home').hidden = true; setStep(st || 1); setTab(st === 1 ? 'items' : 'plan'); showName();
+  }
+  function newProject(name, c, st) {
+    const p = { id: uid(), name: name, updated: Date.now(), cfg: JSON.parse(JSON.stringify(c)) };
+    projects.unshift(p); saveProjects(); openProject(p.id, st || 1);
+  }
+  const uniqueProjName = n => { let k = 1, s = n; while (projects.some(p => p.name === s)) s = n + ' (' + (++k) + ')'; return s; };
+  function showName() { const p = curProj(); $('#projName').textContent = p ? p.name : 'Sans titre'; }
+  function renameProj(p) { const v = prompt('Nom du projet', p.name); if (v && v.trim()) { p.name = v.trim().slice(0, 60); saveProjects(); showName(); } }
+  function renderHome() {
+    const h = $('#home'); h.textContent = ''; const w = el('div', 'wrap'); h.append(w);
+    w.append(el('h1', null, 'Configurateur de coffret'), el('p', 'lead', 'Choisis tes composants, place-les, le boîtier imprimé en 3D se calcule autour. Tes projets sont enregistrés dans ce navigateur.'));
+    const g = el('div', 'hgrid'); w.append(g);
+    const card = (ic, t, d, fn, main) => { const b = el('button', 'hcard' + (main ? ' main' : '')); b.type = 'button'; b.append(el('div', 'ic', ic), el('b', null, t), el('span', null, d)); b.addEventListener('click', fn); g.append(b); };
+    const cur = curProj();
+    if (cur) card('▶', 'Continuer « ' + cur.name + ' »', 'Modifié ' + ago(cur.updated) + ' · ' + ((cur.cfg && cur.cfg.items) || []).length + ' éléments', () => openProject(cur.id, 2), true);
+    card('＋', 'Nouveau projet', 'Un coffret vide : tu choisis tes composants pas à pas.', () => { const n = prompt('Nom du nouveau projet', uniqueProjName('Nouveau coffret')); if (n === null) return; newProject(n.trim() || 'Nouveau coffret', { v: 1, p: defaultParams(), items: [] }, 1); }, !cur);
+    card('📂', 'Ouvrir un fichier', 'Un projet enregistré (.json) ou le config.json d’un export.', () => fi.click());
+    const fi = el('input'); fi.type = 'file'; fi.accept = '.json,application/json'; fi.hidden = true; w.append(fi);
+    fi.addEventListener('change', () => { const f = fi.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const c = sanitizeImport(JSON.parse(r.result)); newProject(uniqueProjName(f.name.replace(/\.json$/i, '')), c, 2); toast('Projet ouvert.'); } catch (e) { toast('Fichier illisible : ' + e.message); } }; r.readAsText(f); fi.value = ''; });
+    w.append(el('h2', null, 'Partir d’un modèle'));
+    const g2 = el('div', 'hgrid'); w.append(g2);
+    for (const [ic, t, d, fn] of HOME_TPL) { const b = el('button', 'hcard'); b.type = 'button'; b.append(el('div', 'ic', ic), el('b', null, t), el('span', null, d)); b.addEventListener('click', () => { newProject(uniqueProjName(t), fn(), 2); toast('Modèle chargé : ajuste les éléments puis passe au boîtier.'); }); g2.append(b); }
+    if (projects.length) {
+      w.append(el('h2', null, 'Mes projets'));
+      const l = el('div', 'plist'); w.append(l);
+      for (const p of projects.slice().sort((a, b) => b.updated - a.updated)) {
+        const r = el('div', 'prow'), nm = el('div', 'nm'); nm.append(el('b', null, p.name), el('span', null, ago(p.updated) + ' · ' + ((p.cfg && p.cfg.items) || []).length + ' éléments'));
+        nm.addEventListener('click', () => openProject(p.id, 2));
+        const bt = (t, fn, cls) => { const b = el('button', 'btn' + (cls ? ' ' + cls : ''), t); b.type = 'button'; b.addEventListener('click', fn); return b; };
+        r.append(nm, bt('Ouvrir', () => openProject(p.id, 2)), bt('Renommer', () => { renameProj(p); renderHome(); }), bt('Dupliquer', () => { projects.unshift({ id: uid(), name: uniqueProjName(p.name + ' copie'), updated: Date.now(), cfg: JSON.parse(JSON.stringify(p.cfg)) }); saveProjects(); renderHome(); }),
+          bt('Exporter', () => saveFile(p.name.replace(/[^\p{L}\p{N} ._-]/gu, '') + '.json', JSON.stringify(p.cfg, null, 1))),
+          bt('Supprimer', () => { if (!confirm('Supprimer « ' + p.name + ' » ? C’est définitif.')) return; projects = projects.filter(x => x !== p); if (curId === p.id) curId = projects.length ? projects[0].id : null; saveProjects(); renderHome(); }, 'danger'));
+        l.append(r);
+      }
+    }
+  }
+  function showHome() { persist(); renderHome(); $('#home').hidden = false; $('#home').scrollTop = 0; }
+  $('#btnHome').addEventListener('click', showHome);
+  $('#projName').addEventListener('click', () => { const p = curProj(); if (p) renameProj(p); });
+  $('#projName').addEventListener('keydown', e => { if (e.key === 'Enter') { const p = curProj(); if (p) renameProj(p); } });
+
+  // ---------- fin : téléchargements ----------
+  function openFinish() {
+    const f = $('#finish'), d = f.querySelector('.dialog'); d.textContent = '';
+    d.append(el('h2', null, 'Ton coffret est prêt'));
+    if (!model) { d.append(el('p', 'hint', 'Ajoute au moins un élément.')); }
+    else {
+      const M = model, w = M.P.wall, kv = el('div', 'kv'), bf = bedFit(M.P, M.Lin, M.Win);
+      const add = (k, v) => kv.append(el('span', null, k), el('span', null, v));
+      add('Extérieur', fmt(M.Lin + 2 * w) + ' × ' + fmt(M.Win + 2 * w) + ' × ' + fmt(M.H + M.P.floor + M.P.lid) + ' mm');
+      add('Éléments', String(cfg.items.length)); add('Fermeture', M.bosses.length + ' vis M3');
+      add('Plateau', bf.fit === 'ok' ? 'rentre sur ' + M.P.bedX + ' × ' + M.P.bedY : bf.fit === 'diag' ? 'tourner de 45°' : 'trop grand');
+      d.append(kv);
+      if (M.warns.length) { d.append(el('p', 'hint', 'À vérifier avant d’imprimer :')); const ul = el('ul'); for (const x of M.warns.slice(0, 8)) ul.append(el('li', null, x)); d.append(ul); }
+      const dl = el('div', 'dl'), bt = (t, fn, cls) => { const b = el('button', 'btn' + (cls ? ' ' + cls : ''), t); b.type = 'button'; b.addEventListener('click', fn); dl.append(b); };
+      bt('Tout (STL + matériel + câblage)', downloadZip, 'primary'); bt('Base seule', () => sendOne('base')); bt('Couvercle seul', () => sendOne('couvercle'));
+      if (buttonCaps(M).length) bt('Capuchons des boutons', () => sendOne('boutons'));
+      bt('Projet (.json)', () => { const p = curProj(); saveFile(((p && p.name) || 'coffret').replace(/[^\p{L}\p{N} ._-]/gu, '') + '.json', JSON.stringify(cfg, null, 1)); });
+      d.append(dl, el('p', 'hint', 'Impression : PETG, sans supports. Base posée sur le fond, couvercle face visible sur le plateau.'));
+    }
+    const row = el('div', 'btnrow'), back = el('button', 'btn', 'Revenir aux réglages'), home = el('button', 'btn', 'Accueil');
+    back.type = home.type = 'button'; back.addEventListener('click', () => { f.hidden = true; }); home.addEventListener('click', () => { f.hidden = true; showHome(); });
+    row.append(back, home); d.append(row); f.hidden = false;
+  }
+  $('#finish').addEventListener('click', e => { if (e.target.id === 'finish') e.currentTarget.hidden = true; });
+
   // ---------- démarrage ----------
   buildCatalog(); buildParams(); renderProps(); renderQuick(); initGL(); setStep(1); setTab('plan');
   new ResizeObserver(() => { drawPlan(); draw3d(); }).observe(planCv);
   new ResizeObserver(() => draw3d()).observe($('#gl'));
   update();
   commitHist();
-  window.__coffret = { get cfg() { return cfg; }, get model() { return model; }, update, addFromCatalog };
+  showName(); renderHome(); $('#home').hidden = false;
+  window.__coffret = { get cfg() { return cfg; }, get model() { return model; }, update, addFromCatalog, openProject, showHome, get projects() { return projects; } };
 })();
 // ==UI-END==
